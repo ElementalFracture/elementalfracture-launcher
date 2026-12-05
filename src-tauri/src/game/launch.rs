@@ -98,6 +98,14 @@ pub fn launch_game(app: tauri::AppHandle) -> AppResult<()> {
             .with("paks", super::install::paks_dir(&root).display()));
     }
 
+    // Smart App Control refuses the unsigned mod loader DLL with a bare OS
+    // "Bad Image" dialog; say why before the game is spawned.
+    #[cfg(windows)]
+    if smart_app_control_enforced(smart_app_control_state()) {
+        return Err(AppError::new(ErrorCode::SmartAppControlBlocksLoader)
+            .with("dll", "xinput1_3.dll"));
+    }
+
     let mut argv: Vec<String> = Vec::new();
 
     // Dev builds run inside a distrobox where wine isn't installed —
@@ -284,3 +292,38 @@ fn sanitize_appimage_env(cmd: &mut std::process::Command) {
         let _ = cmd;
     }
 }
+
+/// `VerifiedAndReputablePolicyState`: 0 off, 1 enforced, 2 evaluation. Only
+/// enforcement refuses unsigned DLLs; a missing or unreadable value means off.
+#[cfg(any(windows, test))]
+fn smart_app_control_enforced(state: Option<u32>) -> bool {
+    state == Some(1)
+}
+
+#[cfg(windows)]
+fn smart_app_control_state() -> Option<u32> {
+    use windows_sys::Win32::System::Registry::{
+        RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD,
+    };
+    let wide = |s: &str| -> Vec<u16> { s.encode_utf16().chain(Some(0)).collect() };
+    let subkey = wide(r"SYSTEM\CurrentControlSet\Control\CI\Policy");
+    let value = wide("VerifiedAndReputablePolicyState");
+    let mut data = 0u32;
+    let mut size = 4u32;
+    let rc = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            subkey.as_ptr(),
+            value.as_ptr(),
+            RRF_RT_REG_DWORD,
+            std::ptr::null_mut(),
+            (&mut data as *mut u32).cast(),
+            &mut size,
+        )
+    };
+    (rc == 0).then_some(data)
+}
+
+#[cfg(test)]
+#[path = "__tests/launch.rs"]
+mod tests;

@@ -166,6 +166,10 @@ pub enum ErrorCode {
     /// A pak that ships signed has lost its `.sig`, so the game cannot mount
     /// it. Repairable: `verify_game_files` puts the file back.
     PakSignatureMissing,
+    /// Windows Smart App Control is enforcing and refuses the unsigned mod
+    /// loader DLL, so the game dies with a "Bad Image" dialog. Only the player
+    /// can turn it off. `params: dll`
+    SmartAppControlBlocksLoader,
     PatchVersionWriteFailed,
     /// Self-update, at each of the three points it can fail after downloading.
     /// `params: detail`

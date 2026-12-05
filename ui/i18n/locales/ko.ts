@@ -492,6 +492,9 @@ export const ko: Catalogue = {
     pakSignatureMissing:
       "게임을 시작할 수 없습니다. {paks} 에 {file} 이(가) 없으며, 서명된 pak은 이 파일 없이는 로드되지 않습니다. Mods를 열고 “게임 파일 검사”를 실행하면 복구됩니다.",
 
+    smartAppControlBlocksLoader:
+      "Windows 스마트 앱 컨트롤(Smart App Control)이 켜져 있어 Elemental Fracture 모드 로더({dll})의 로드를 차단하므로, 게임이 시작되기 전에 “Bad Image” 오류로 중단됩니다. 플레이하려면 스마트 앱 컨트롤을 끄세요. Windows 보안 > 앱 및 브라우저 컨트롤 > 스마트 앱 컨트롤 설정 > 끔. Windows에서는 나중에 재설치 없이 다시 켤 수 없으므로 직접 결정하셔야 합니다.",
+
     manifestSignatureInvalid:
       "CDN의 릴리스 매니페스트가 Elemental Fracture의 서명이 아닙니다. 아무것도 설치되지 않았습니다. 나중에 다시 시도하고, 계속되면 신고해 주세요.",
     manifestRolledBack:

@@ -498,6 +498,9 @@ export const it: Catalogue = {
     pakSignatureMissing:
       "Il gioco non può avviarsi: manca {file} in {paks} e un pak firmato non si carica senza quel file. Apri Mods ed esegui «Verifica i file di gioco» per ripristinarlo.",
 
+    smartAppControlBlocksLoader:
+      "Smart App Control di Windows è attivo e impedisce il caricamento del loader delle mod di Elemental Fracture ({dll}), quindi il gioco si interrompe con un errore «Immagine non valida» prima di avviarsi. Per giocare, disattiva Smart App Control: Sicurezza di Windows > Controllo app e browser > Impostazioni di Smart App Control > Disattivato. Windows non permette di riattivarlo in seguito senza reinstallare, quindi la decisione è tua.",
+
     manifestSignatureInvalid:
       "Il manifesto di rilascio sul CDN non è firmato da Elemental Fracture. Non è stato installato nulla. Riprova più tardi; se continua, segnalalo.",
     manifestRolledBack:

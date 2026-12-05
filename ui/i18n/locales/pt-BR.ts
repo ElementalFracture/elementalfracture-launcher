@@ -496,6 +496,9 @@ export const ptBR: Catalogue = {
     pakSignatureMissing:
       "O jogo não consegue iniciar: {file} está faltando em {paks}, e um pak assinado não carrega sem esse arquivo. Abra Mods e use “Verificar arquivos do jogo” para restaurá-lo.",
 
+    smartAppControlBlocksLoader:
+      "O Smart App Control do Windows está ativado e bloqueia o carregamento do carregador de mods do Elemental Fracture ({dll}), então o jogo para com um erro de “Imagem Inválida” (Bad Image) antes de iniciar. Para jogar, desative o Smart App Control: Segurança do Windows > Controle de aplicativos e navegador > Configurações do Smart App Control > Desativado. O Windows não permite reativá-lo depois sem reinstalar, então a decisão é sua.",
+
     manifestSignatureInvalid:
       "O manifesto de lançamento no CDN não está assinado pela Elemental Fracture. Nada foi instalado. Tente novamente mais tarde; se continuar, reporte.",
     manifestRolledBack:

@@ -502,6 +502,9 @@ export const ja: Catalogue = {
     pakSignatureMissing:
       "ゲームを開始できません。{paks} に {file} がなく、署名済みの pak はこのファイルがないと読み込めません。「Mods」を開いて「ゲームファイルを検証」を実行すると復元できます。",
 
+    smartAppControlBlocksLoader:
+      "Windows のスマート アプリ コントロール (Smart App Control) がオンになっており、Elemental Fracture の MOD ローダー ({dll}) の読み込みをブロックするため、ゲームは起動前に「Bad Image」エラーで停止します。プレイするには、スマート アプリ コントロールをオフにしてください。Windows セキュリティ > アプリとブラウザー コントロール > スマート アプリ コントロールの設定 > オフ。Windows では、後から再インストールせずにオンへ戻すことはできないため、ご自身で判断してください。",
+
     manifestSignatureInvalid:
       "CDN 上のリリースマニフェストは Elemental Fracture によって署名されていません。何もインストールされませんでした。後でもう一度お試しください。続く場合は報告してください。",
     manifestRolledBack:

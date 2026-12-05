@@ -499,6 +499,9 @@ export const de: Catalogue = {
     pakSignatureMissing:
       "Das Spiel kann nicht starten: {file} fehlt in {paks}, und ein signiertes Pak lädt ohne diese Datei nicht. Öffne „Mods“ und führe „Spieldateien prüfen“ aus, um sie wiederherzustellen.",
 
+    smartAppControlBlocksLoader:
+      "Windows Smart App Control ist aktiviert und blockiert das Laden des Elemental-Fracture-Mod-Loaders ({dll}), sodass das Spiel noch vor dem Start mit einem „Bad Image“-Fehler abbricht. Um zu spielen, schalte Smart App Control aus: Windows-Sicherheit > App- & Browsersteuerung > Smart App Control-Einstellungen > Aus. Windows erlaubt es nicht, die Funktion später ohne Neuinstallation wieder einzuschalten, daher ist das deine Entscheidung.",
+
     manifestSignatureInvalid:
       "Das Release-Manifest auf dem CDN ist nicht von Elemental Fracture signiert. Es wurde nichts installiert. Versuche es später erneut; falls es weiterhin passiert, melde es.",
     manifestRolledBack:

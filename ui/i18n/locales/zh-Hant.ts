@@ -474,6 +474,9 @@ export const zhHant: Catalogue = {
     pakSignatureMissing:
       "遊戲無法啟動：{paks} 中缺少 {file}，已簽章的 pak 沒有它就無法載入。開啟「Mods」並執行「驗證遊戲檔案」即可還原。",
 
+    smartAppControlBlocksLoader:
+      "Windows 智慧型應用程式控制（Smart App Control）已開啟，並阻止載入 Elemental Fracture 模組載入器（{dll}），因此遊戲在啟動前就會因「Bad Image」錯誤而停止。若要遊玩，請關閉智慧型應用程式控制：Windows 資訊安全 > 應用程式與瀏覽器控制 > 智慧型應用程式控制設定 > 關閉。Windows 不允許在不重新安裝的情況下再次開啟，因此請自行決定。",
+
     manifestSignatureInvalid:
       "CDN 上的發佈清單未經 Elemental Fracture 簽署。未安裝任何內容。請稍後再試；若持續發生，請回報。",
     manifestRolledBack:
