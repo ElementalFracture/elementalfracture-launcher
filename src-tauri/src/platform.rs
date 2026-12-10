@@ -37,6 +37,7 @@ fn host_open(url: &str) -> bool {
             .arg(url)
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null());
+        host_env_scrubbed(&mut cmd);
         if cmd.spawn().is_ok() {
             return true;
         }
@@ -49,13 +50,94 @@ fn host_open(_url: &str) -> bool {
     false
 }
 
+/// Variables the AppImage's AppRun hook (linuxdeploy-plugin-gtk) exports so
+/// the bundled GTK finds its own modules. They are dropped for host programs.
+#[cfg(any(target_os = "linux", test))]
+const APPIMAGE_ONLY_VARS: [&str; 10] = [
+    "LD_LIBRARY_PATH",
+    "LD_PRELOAD",
+    "GIO_EXTRA_MODULES",
+    "GSETTINGS_SCHEMA_DIR",
+    "GTK_PATH",
+    "GTK_EXE_PREFIX",
+    "GTK_DATA_PREFIX",
+    "GTK_IM_MODULE_FILE",
+    "GDK_PIXBUF_MODULE_FILE",
+    "GDK_PIXBUF_MODULEDIR",
+];
+
+/// What to change in a host program's environment so the AppImage's bundled
+/// glib stays out of it: `(name, None)` removes, `(name, Some(v))` sets.
+/// Empty outside an AppImage (neither APPDIR nor APPIMAGE in `env`). PATH and
+/// XDG_DATA_DIRS lose only the entries under the mount, order kept. The hook
+/// sets GTK_THEME unconditionally, so it goes too. The hook stores no
+/// originals, so there is nothing to restore.
+#[cfg(any(target_os = "linux", test))]
+fn host_env_changes(env: &[(String, String)]) -> Vec<(String, Option<String>)> {
+    let get = |k: &str| env.iter().find(|(n, _)| n == k).map(|(_, v)| v.as_str());
+    let appdir = get("APPDIR").filter(|d| !d.is_empty());
+    if appdir.is_none() && get("APPIMAGE").is_none() {
+        return Vec::new();
+    }
+    let mut out: Vec<(String, Option<String>)> = APPIMAGE_ONLY_VARS
+        .iter()
+        .chain(["GTK_THEME"].iter())
+        .filter(|k| get(k).is_some())
+        .map(|k| (k.to_string(), None))
+        .collect();
+    if let Some(appdir) = appdir {
+        for k in ["PATH", "XDG_DATA_DIRS"] {
+            let Some(v) = get(k) else { continue };
+            let kept: Vec<&str> = v.split(':').filter(|e| !e.starts_with(appdir)).collect();
+            out.push((k.to_string(), Some(kept.join(":"))));
+        }
+    }
+    out
+}
+
+/// Apply [`host_env_changes`] for the running process to `cmd`. Programs the
+/// launcher hands work to (xdg-open and whatever it ends in: gio, flatpak) are
+/// the host's own and crash with symbol lookup errors against the bundled glib.
+#[cfg(target_os = "linux")]
+fn host_env_scrubbed(cmd: &mut std::process::Command) {
+    let env: Vec<(String, String)> = std::env::vars().collect();
+    for (k, v) in host_env_changes(&env) {
+        match v {
+            Some(v) => cmd.env(k, v),
+            None => cmd.env_remove(k),
+        };
+    }
+}
+
+/// Inside an AppImage xdg-open must run with the host's environment, or the
+/// browser never opens. Spawned and left to finish; false when there is no
+/// xdg-open to run.
+#[cfg(target_os = "linux")]
+fn appimage_open(url: &str) -> bool {
+    if std::env::var_os("APPDIR").is_none() && std::env::var_os("APPIMAGE").is_none() {
+        return false;
+    }
+    let mut cmd = std::process::Command::new("xdg-open");
+    cmd.arg(url)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    host_env_scrubbed(&mut cmd);
+    cmd.spawn().is_ok()
+}
+
+#[cfg(not(target_os = "linux"))]
+fn appimage_open(_url: &str) -> bool {
+    false
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn open_url(url: String) -> AppResult<()> {
     if !url.starts_with("https://") && !url.starts_with("http://") {
         return Err(AppError::new(ErrorCode::UnsupportedLinkScheme));
     }
-    if host_open(&url) {
+    if host_open(&url) || appimage_open(&url) {
         return Ok(());
     }
     open::that_detached(&url)?;
