@@ -164,6 +164,10 @@ export const it: Catalogue = {
     roleDev: "dev",
     roleStaff: "staff",
     roleTester: "tester",
+    or: "oppure",
+    discord: "Accedi con Discord",
+    discordWaiting: "Completa l'accesso con Discord nel browser.",
+    cancel: "Annulla",
   },
 
   footer: {
@@ -522,6 +526,7 @@ export const it: Catalogue = {
       "Verifica prima la tua e-mail, il codice è nella tua casella di posta.",
     passwordChangeRequired:
       "Hai effettuato l'accesso con una password temporanea. Accedi su elefrac.com per scegliere la tua password, poi accedi qui con quella.",
+    discordSignInExpired: "L'accesso con Discord è scaduto. Riprova.",
     tempPasswordExpired:
       "Questa password temporanea è scaduta. Chiedine una nuova allo staff o reimposta la password su elefrac.com.",
     rateLimited: "Troppi tentativi. Attendi qualche minuto.",

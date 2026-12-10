@@ -164,6 +164,10 @@ export const ko: Catalogue = {
     roleDev: "개발자",
     roleStaff: "스태프",
     roleTester: "테스터",
+    or: "또는",
+    discord: "Discord로 로그인",
+    discordWaiting: "브라우저에서 Discord 로그인을 완료하세요.",
+    cancel: "취소",
   },
 
   footer: {
@@ -516,6 +520,8 @@ export const ko: Catalogue = {
       "먼저 이메일을 인증하세요. 인증 코드는 받은편지함에 있습니다.",
     passwordChangeRequired:
       "임시 비밀번호로 로그인했습니다. elefrac.com에 로그인해 새 비밀번호를 정한 뒤 여기서 그 비밀번호로 로그인하세요.",
+    discordSignInExpired:
+      "Discord 로그인 시간이 초과되었습니다. 다시 시도하세요.",
     tempPasswordExpired:
       "이 임시 비밀번호는 만료되었습니다. 스태프에게 새 비밀번호를 요청하거나 elefrac.com에서 비밀번호를 재설정하세요.",
     rateLimited: "시도가 너무 많습니다. 몇 분 뒤에 다시 시도하세요.",

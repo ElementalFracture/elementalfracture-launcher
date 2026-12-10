@@ -62,3 +62,86 @@ fn only_a_meaningful_reason_rides_along() {
         assert!(!err.params.contains_key("reason"), "{noise:?}");
     }
 }
+
+/// An accepted sign-in names the account and its roles; the session key is
+/// what makes it a sign-in at all.
+#[test]
+fn an_accepted_login_reads_the_account_off_the_body() {
+    let account = login_account(&serde_json::json!({
+        "ok": true,
+        "token": "abc",
+        "username": "vex",
+        "is_dev": true,
+    }))
+    .unwrap();
+    assert_eq!(account.username, "vex");
+    assert!(account.is_dev && !account.is_staff && !account.is_tester);
+}
+
+#[test]
+fn an_accepted_login_with_no_token_is_a_failure() {
+    let err = login_account(&serde_json::json!({ "ok": true, "username": "vex" })).unwrap_err();
+    assert_eq!(err.code, ErrorCode::SignInFailed);
+}
+
+#[test]
+fn a_banned_login_maps_to_the_suspension_codes() {
+    let err = login_account(&serde_json::json!({
+        "ok": false,
+        "error": "banned",
+        "ends": "3 Sep 2026",
+        "reason": "boosting",
+    }))
+    .unwrap_err();
+    assert_eq!(err.code, ErrorCode::AccountSuspendedUntil);
+    assert_eq!(err.params.get("reason").map(String::as_str), Some("boosting"));
+}
+
+#[test]
+fn a_refused_login_maps_each_error_to_its_code() {
+    let code = |e: &str| {
+        login_account(&serde_json::json!({ "ok": false, "error": e }))
+            .unwrap_err()
+            .code
+    };
+    assert_eq!(code("invalid_credentials"), ErrorCode::WrongCredentials);
+    assert_eq!(code("password_change_required"), ErrorCode::PasswordChangeRequired);
+    assert_eq!(code("rate_limited"), ErrorCode::RateLimited);
+    assert_eq!(code("something_new"), ErrorCode::SignInFailed);
+}
+
+#[test]
+fn a_discord_start_reply_gives_nonce_url_and_lifetime() {
+    let start = read_discord_start(&serde_json::json!({
+        "ok": true,
+        "nonce": "ab12",
+        "url": "https://elefrac.com/login/?launcher=ab12",
+        "expires_in": 600,
+    }))
+    .unwrap();
+    assert_eq!(start.nonce, "ab12");
+    assert_eq!(start.url, "https://elefrac.com/login/?launcher=ab12");
+    assert_eq!(start.expires_in, 600);
+}
+
+/// The URL goes to the system browser, so anything but https is refused.
+#[test]
+fn a_discord_start_reply_with_a_bad_url_or_refusal_fails() {
+    for body in [
+        serde_json::json!({ "ok": true, "nonce": "ab12", "url": "http://elefrac.com/x" }),
+        serde_json::json!({ "ok": true, "nonce": "ab12", "url": "file:///etc/passwd" }),
+        serde_json::json!({ "ok": true, "nonce": "", "url": "https://elefrac.com/x" }),
+        serde_json::json!({ "ok": false, "error": "rate_limited" }),
+    ] {
+        assert_eq!(read_discord_start(&body).unwrap_err().code, ErrorCode::SignInFailed);
+    }
+}
+
+#[test]
+fn a_discord_poll_is_pending_done_or_expired() {
+    use DiscordPoll::*;
+    assert_eq!(classify_poll(&serde_json::json!({ "ok": true, "status": "pending" })), Pending);
+    assert_eq!(classify_poll(&serde_json::json!({ "ok": true, "status": "done", "token": "t" })), Done);
+    assert_eq!(classify_poll(&serde_json::json!({ "ok": false, "status": "done", "error": "banned" })), Done);
+    assert_eq!(classify_poll(&serde_json::json!({ "ok": false, "error": "expired" })), Expired);
+}

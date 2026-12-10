@@ -14,7 +14,7 @@ pub struct LoginResult {
 }
 
 /// The account behind a live session, as the portal reports it.
-#[derive(Serialize, specta::Type)]
+#[derive(Debug, Serialize, specta::Type)]
 pub struct Account {
     pub username: String,
     pub is_staff: bool,
@@ -141,6 +141,20 @@ fn suspension_error(body: &serde_json::Value) -> AppError {
     err
 }
 
+/// The sign-in endpoint: `login_url`, or the auth URL's origin plus `/login`
+/// when it was blanked. Shared by the email and Discord sign-ins.
+fn login_endpoint(s: &settings::Settings) -> AppResult<String> {
+    let u = s.login_url.trim();
+    if !u.is_empty() {
+        return Ok(u.to_string());
+    }
+    // Derive from the auth URL's origin if login_url was blanked.
+    match s.auth_url.trim().strip_suffix("/auth") {
+        Some(base) => Ok(format!("{base}/login")),
+        None => Err(AppError::new(ErrorCode::SignInNotConfigured)),
+    }
+}
+
 /// Email/password sign-in (the same account the website uses). POSTs to the
 /// public `/login` endpoint (no shared key: the launcher is a client), which
 /// exchanges the credentials for a session key + profile. On success the
@@ -160,19 +174,7 @@ pub async fn login_email(
         return Err(AppError::new(ErrorCode::EnterEmailAndPassword));
     }
 
-    let s = settings::load(&app);
-    let url = {
-        let u = s.login_url.trim();
-        if !u.is_empty() {
-            u.to_string()
-        } else {
-            // Derive from the auth URL's origin if login_url was blanked.
-            match s.auth_url.trim().strip_suffix("/auth") {
-                Some(base) => format!("{base}/login"),
-                None => return Err(AppError::new(ErrorCode::SignInNotConfigured)),
-            }
-        }
-    };
+    let url = login_endpoint(&settings::load(&app))?;
 
     let resp = client()?
         .post(&url)
@@ -182,49 +184,29 @@ pub async fn login_email(
         .map_err(|e| AppError::detail(ErrorCode::SignInUnreachable, e))?;
 
     let body: serde_json::Value = resp.json().await.unwrap_or_default();
-    if body.get("ok").and_then(|v| v.as_bool()) != Some(true) {
-        let err = body.get("error").and_then(|v| v.as_str()).unwrap_or("");
-        // A ban carries richer fields (a human end date and a free-text reason),
-        // so it gets its own message instead of the flat catch-all string.
-        if err == "banned" {
-            return Err(suspension_error(&body));
-        }
-        return Err(AppError::new(match err {
-            "invalid_credentials" => ErrorCode::WrongCredentials,
-            "email_unverified" => ErrorCode::EmailUnverified,
-            "rate_limited" => ErrorCode::RateLimited,
-            "password_change_required" => ErrorCode::PasswordChangeRequired,
-            "temp_password_expired" => ErrorCode::TempPasswordExpired,
-            _ => ErrorCode::SignInFailed,
-        }));
-    }
+    finish_login(&app, &body)
+}
 
-    let token = body
-        .get("token")
-        .and_then(|v| v.as_str())
-        .unwrap_or("")
-        .to_string();
-    if token.is_empty() {
-        return Err(AppError::new(ErrorCode::SignInFailed));
-    }
-    let username = body
-        .get("username")
-        .and_then(|v| v.as_str())
-        .unwrap_or("")
-        .to_string();
-    let account = read_account(&body, &username);
+/// Turn a `/login`-shaped reply into a stored session. An `ok: false` body is
+/// mapped to the error it names; an `ok: true` body must carry a token, and
+/// then the session key, username, avatar and roles are stored. Both the email
+/// sign-in and the Discord sign-in end here, so a ban or a temporary password
+/// reads the same whichever door was used.
+fn finish_login(app: &tauri::AppHandle, body: &serde_json::Value) -> AppResult<LoginResult> {
+    let account = login_account(body)?;
     let str_field = |k: &str| {
         body.get(k)
             .and_then(|v| v.as_str())
             .unwrap_or("")
             .to_string()
     };
+    let token = str_field("token");
     let spellbreak_id = str_field("spellbreak_id");
     let avatar = str_field("avatar");
     let discord_id = str_field("discord_id");
     let discord_avatar = str_field("discord_avatar");
 
-    settings::mutate(&app, |s| {
+    settings::mutate(app, |s| {
         s.auth_token = token.clone();
         s.username = account.username.clone();
         s.spellbreak_id = spellbreak_id.clone();
@@ -242,6 +224,129 @@ pub async fn login_email(
         is_dev: account.is_dev,
         is_tester: account.is_tester,
     })
+}
+
+/// The body half of `finish_login`, with nothing stored: the error a refusal
+/// maps to, or the account an accepted sign-in names. Kept apart so the
+/// mapping can be tested without an app handle.
+fn login_account(body: &serde_json::Value) -> AppResult<Account> {
+    if body.get("ok").and_then(|v| v.as_bool()) != Some(true) {
+        let err = body.get("error").and_then(|v| v.as_str()).unwrap_or("");
+        // A ban carries richer fields (a human end date and a free-text reason),
+        // so it gets its own message instead of the flat catch-all string.
+        if err == "banned" {
+            return Err(suspension_error(body));
+        }
+        return Err(AppError::new(match err {
+            "invalid_credentials" => ErrorCode::WrongCredentials,
+            "email_unverified" => ErrorCode::EmailUnverified,
+            "rate_limited" => ErrorCode::RateLimited,
+            "password_change_required" => ErrorCode::PasswordChangeRequired,
+            "temp_password_expired" => ErrorCode::TempPasswordExpired,
+            _ => ErrorCode::SignInFailed,
+        }));
+    }
+
+    let token = body.get("token").and_then(|v| v.as_str()).unwrap_or("");
+    if token.is_empty() {
+        return Err(AppError::new(ErrorCode::SignInFailed));
+    }
+    let username = body.get("username").and_then(|v| v.as_str()).unwrap_or("");
+    Ok(read_account(body, username))
+}
+
+/// What the browser step of a Discord sign-in needs: the one-time nonce the
+/// launcher polls with, the website URL to open, and how long the nonce lives.
+#[derive(Debug, Serialize, specta::Type)]
+pub struct DiscordLoginStart {
+    pub nonce: String,
+    pub url: String,
+    pub expires_in: u64,
+}
+
+/// Read the reply to `{"discord": "start"}`. The URL has to be https: it is
+/// handed to the system browser, and a plain or odd scheme is a server fault,
+/// not something to open.
+fn read_discord_start(body: &serde_json::Value) -> AppResult<DiscordLoginStart> {
+    if body.get("ok").and_then(|v| v.as_bool()) != Some(true) {
+        return Err(AppError::new(ErrorCode::SignInFailed));
+    }
+    let field = |k: &str| body.get(k).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let nonce = field("nonce");
+    let url = field("url");
+    if nonce.is_empty() || !url.starts_with("https://") {
+        return Err(AppError::new(ErrorCode::SignInFailed));
+    }
+    Ok(DiscordLoginStart {
+        nonce,
+        url,
+        expires_in: body.get("expires_in").and_then(|v| v.as_u64()).unwrap_or(600),
+    })
+}
+
+/// First half of "Sign in with Discord": ask the public `/login` endpoint for a
+/// one-time nonce and the website URL that finishes it. The browser is not
+/// opened here; the UI hands the URL to the same open-link path as every other
+/// link, so the Steam and Deck handling lives in one place.
+#[tauri::command]
+#[specta::specta]
+pub async fn discord_login_start(app: tauri::AppHandle) -> AppResult<DiscordLoginStart> {
+    let url = login_endpoint(&settings::load(&app))?;
+    let resp = client()?
+        .post(&url)
+        .json(&serde_json::json!({ "discord": "start" }))
+        .send()
+        .await
+        .map_err(|e| AppError::detail(ErrorCode::SignInUnreachable, e))?;
+    let body: serde_json::Value = resp.json().await.unwrap_or_default();
+    read_discord_start(&body)
+}
+
+/// What one poll reply means: still waiting, timed out, or a finished sign-in
+/// body (accepted or refused) to hand to `finish_login`.
+#[derive(Debug, PartialEq, Eq)]
+enum DiscordPoll {
+    Pending,
+    Expired,
+    Done,
+}
+
+fn classify_poll(body: &serde_json::Value) -> DiscordPoll {
+    if body.get("error").and_then(|v| v.as_str()) == Some("expired") {
+        return DiscordPoll::Expired;
+    }
+    match body.get("status").and_then(|v| v.as_str()) {
+        Some("pending") => DiscordPoll::Pending,
+        Some("done") => DiscordPoll::Done,
+        // A reply with neither is not a pending sign-in; let finish_login
+        // name the failure instead of polling a broken server forever.
+        _ => DiscordPoll::Done,
+    }
+}
+
+/// Second half of "Sign in with Discord": one poll of the nonce. `None` means
+/// the browser step isn't finished yet and the UI should ask again; a finished
+/// sign-in is stored exactly like an email one, so a ban or a temporary
+/// password maps to the same errors.
+#[tauri::command]
+#[specta::specta]
+pub async fn discord_login_poll(
+    app: tauri::AppHandle,
+    nonce: String,
+) -> AppResult<Option<LoginResult>> {
+    let url = login_endpoint(&settings::load(&app))?;
+    let resp = client()?
+        .post(&url)
+        .json(&serde_json::json!({ "discord": "poll", "nonce": nonce }))
+        .send()
+        .await
+        .map_err(|e| AppError::detail(ErrorCode::SignInUnreachable, e))?;
+    let body: serde_json::Value = resp.json().await.unwrap_or_default();
+    match classify_poll(&body) {
+        DiscordPoll::Pending => Ok(None),
+        DiscordPoll::Expired => Err(AppError::new(ErrorCode::DiscordSignInExpired)),
+        DiscordPoll::Done => finish_login(&app, &body).map(Some),
+    }
 }
 
 /// Sign out: clear the stored identity (session, name, avatar, roles, Discord).

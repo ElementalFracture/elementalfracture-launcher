@@ -130,6 +130,40 @@
   fill: currentColor;
 }
 
+/* "or", ruled on both sides, between the email form and the Discord button. */
+.signin-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 10px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.signin-or::before,
+.signin-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* Discord's own blurple, whatever the theme. */
+.discord-button {
+  width: 100%;
+  background: #5865f2;
+  color: #fff;
+}
+.discord-button:hover:not(:disabled) {
+  background: #4752c4;
+}
+.discord-button svg {
+  width: 1.25em;
+  height: 1.25em;
+  margin-right: 8px;
+  fill: currentColor;
+}
+
 .wizard-result {
   margin-top: 12px;
   font-size: 12px;

@@ -158,6 +158,10 @@ export const zhHant: Catalogue = {
     roleDev: "開發者",
     roleStaff: "staff",
     roleTester: "測試員",
+    or: "或",
+    discord: "使用 Discord 登入",
+    discordWaiting: "請在瀏覽器中完成 Discord 登入。",
+    cancel: "取消",
   },
 
   footer: {
@@ -496,6 +500,7 @@ export const zhHant: Catalogue = {
     emailUnverified: "請先驗證你的電子郵件，驗證碼在你的收件匣裡。",
     passwordChangeRequired:
       "你使用了臨時密碼登入。請先在 elefrac.com 登入並設定你自己的密碼，然後在這裡用新密碼登入。",
+    discordSignInExpired: "Discord 登入已逾時。請再試一次。",
     tempPasswordExpired:
       "這個臨時密碼已過期。請向工作人員索取新密碼，或在 elefrac.com 重設密碼。",
     rateLimited: "嘗試次數過多。請稍候幾分鐘。",

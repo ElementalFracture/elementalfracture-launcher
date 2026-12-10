@@ -165,6 +165,10 @@ export const de: Catalogue = {
     roleDev: "Dev",
     roleStaff: "Staff",
     roleTester: "Tester",
+    or: "oder",
+    discord: "Mit Discord anmelden",
+    discordWaiting: "Schließe die Anmeldung mit Discord in deinem Browser ab.",
+    cancel: "Abbrechen",
   },
 
   footer: {
@@ -523,6 +527,8 @@ export const de: Catalogue = {
       "Bestätige zuerst deine E-Mail-Adresse, der Code liegt in deinem Posteingang.",
     passwordChangeRequired:
       "Du hast dich mit einem temporären Passwort angemeldet. Melde dich auf elefrac.com an, um dein eigenes Passwort festzulegen, und melde dich dann hier damit an.",
+    discordSignInExpired:
+      "Die Anmeldung über Discord ist abgelaufen. Versuch es noch einmal.",
     tempPasswordExpired:
       "Dieses temporäre Passwort ist abgelaufen. Bitte das Team um ein neues oder setze dein Passwort auf elefrac.com zurück.",
     rateLimited: "Zu viele Versuche. Bitte warte ein paar Minuten.",

@@ -163,6 +163,10 @@ export const ptBR: Catalogue = {
     roleDev: "dev",
     roleStaff: "staff",
     roleTester: "tester",
+    or: "ou",
+    discord: "Entrar com o Discord",
+    discordWaiting: "Conclua o login com o Discord no seu navegador.",
+    cancel: "Cancelar",
   },
 
   footer: {
@@ -520,6 +524,7 @@ export const ptBR: Catalogue = {
       "Verifique seu e-mail primeiro, o código está na sua caixa de entrada.",
     passwordChangeRequired:
       "Você entrou com uma senha temporária. Entre em elefrac.com para escolher sua própria senha e depois entre aqui com ela.",
+    discordSignInExpired: "O login com o Discord expirou. Tente de novo.",
     tempPasswordExpired:
       "Essa senha temporária expirou. Peça uma nova à equipe ou redefina sua senha em elefrac.com.",
     rateLimited: "Tentativas demais. Espere alguns minutos.",

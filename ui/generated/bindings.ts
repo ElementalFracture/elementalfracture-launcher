@@ -314,6 +314,34 @@ async loginEmail(email: string, password: string) : Promise<Result<LoginResult, 
 }
 },
 /**
+ * First half of "Sign in with Discord": ask the public `/login` endpoint for a
+ * one-time nonce and the website URL that finishes it. The browser is not
+ * opened here; the UI hands the URL to the same open-link path as every other
+ * link, so the Steam and Deck handling lives in one place.
+ */
+async discordLoginStart() : Promise<Result<DiscordLoginStart, AppError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("discord_login_start") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Second half of "Sign in with Discord": one poll of the nonce. `None` means
+ * the browser step isn't finished yet and the UI should ask again; a finished
+ * sign-in is stored exactly like an email one, so a ban or a temporary
+ * password maps to the same errors.
+ */
+async discordLoginPoll(nonce: string) : Promise<Result<LoginResult | null, AppError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("discord_login_poll", { nonce }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Sign out: clear the stored identity (session, name, avatar, roles, Discord).
  */
 async logout() : Promise<Result<null, AppError>> {
@@ -492,6 +520,11 @@ export type AdminPrompt = { title: string; message: string }
  */
 export type AppError = { code: ErrorCode; params: Partial<{ [key in string]: string }> }
 /**
+ * What the browser step of a Discord sign-in needs: the one-time nonce the
+ * launcher polls with, the website URL to open, and how long the nonce lives.
+ */
+export type DiscordLoginStart = { nonce: string; url: string; expires_in: number }
+/**
  * Every failure the UI can be asked to render. Serialised in camelCase, so
  * the generated bindings give the frontend a string union to switch on.
  */
@@ -611,7 +644,11 @@ export type ErrorCode =
 /**
  * A signed-in session is required and there isn't one.
  */
-"notSignedIn" | "playersUrlNotConfigured" | "enterEmailAndPassword" | "signInNotConfigured" | "signInFailed" | "wrongCredentials" | "emailUnverified" | "rateLimited" | 
+"notSignedIn" | "playersUrlNotConfigured" | "enterEmailAndPassword" | "signInNotConfigured" | "signInFailed" | 
+/**
+ * The Discord sign-in's one-time code ran out before the browser step finished.
+ */
+"discordSignInExpired" | "wrongCredentials" | "emailUnverified" | "rateLimited" | 
 /**
  * Signed in with a staff-issued temporary password: a new one is chosen on the website first.
  */

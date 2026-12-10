@@ -167,6 +167,10 @@ export const es: Catalogue = {
     roleDev: "dev",
     roleStaff: "staff",
     roleTester: "tester",
+    or: "o",
+    discord: "Iniciar sesión con Discord",
+    discordWaiting: "Termina de iniciar sesión con Discord en tu navegador.",
+    cancel: "Cancelar",
   },
 
   footer: {
@@ -522,6 +526,8 @@ export const es: Catalogue = {
       "Verifica antes tu correo, busca el código en tu bandeja de entrada.",
     passwordChangeRequired:
       "Iniciaste sesión con una contraseña temporal. Inicia sesión en elefrac.com para elegir tu propia contraseña y luego úsala aquí.",
+    discordSignInExpired:
+      "El inicio de sesión con Discord ha caducado. Inténtalo de nuevo.",
     tempPasswordExpired:
       "Esa contraseña temporal ha caducado. Pide una nueva al staff o restablece tu contraseña en elefrac.com.",
     rateLimited: "Demasiados intentos. Espera unos minutos.",

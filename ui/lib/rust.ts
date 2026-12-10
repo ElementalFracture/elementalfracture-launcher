@@ -26,6 +26,7 @@ import type {
   Account,
   AdminPrompt,
   AppError,
+  DiscordLoginStart,
   FileCheck,
   FolderCheck,
   GameStatus,
@@ -45,6 +46,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 export type {
   Account,
   AppError,
+  DiscordLoginStart,
   FileCheck,
   GameStatus,
   LauncherUpdateInfo,
@@ -85,6 +87,18 @@ export async function loginEmail(
   password: string
 ): Promise<LoginResult> {
   return unwrap(await commands.loginEmail(email, password));
+}
+
+/** Step one of "Sign in with Discord": the nonce to poll with and the URL to open. */
+export async function discordLoginStart(): Promise<DiscordLoginStart> {
+  return unwrap(await commands.discordLoginStart());
+}
+
+/** One poll of a Discord sign-in. `null` = the browser step isn't finished yet. */
+export async function discordLoginPoll(
+  nonce: string
+): Promise<LoginResult | null> {
+  return unwrap(await commands.discordLoginPoll(nonce));
 }
 
 /** Sign out: clears the stored session, name, avatar and roles. */

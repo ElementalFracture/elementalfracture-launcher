@@ -63,6 +63,8 @@ fn commands() -> Builder<tauri::Wry> {
         remote::get_events,
         remote::get_news,
         remote::login_email,
+        remote::discord_login_start,
+        remote::discord_login_poll,
         remote::logout,
         remote::refresh_account,
         remote::friends_list,

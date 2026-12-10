@@ -169,6 +169,10 @@ export const en = {
     roleDev: "dev",
     roleStaff: "staff",
     roleTester: "tester",
+    or: "or",
+    discord: "Sign in with Discord",
+    discordWaiting: "Finish signing in with Discord in your browser.",
+    cancel: "Cancel",
   },
 
   footer: {
@@ -552,6 +556,7 @@ export const en = {
     emailUnverified: "Verify your email first, check your inbox for the code.",
     passwordChangeRequired:
       "You signed in with a temporary password. Sign in on elefrac.com to choose your own password, then sign in here with it.",
+    discordSignInExpired: "The Discord sign-in timed out. Try again.",
     tempPasswordExpired:
       "That temporary password has expired. Ask staff for a new one, or reset your password on elefrac.com.",
     rateLimited: "Too many attempts. Please wait a few minutes.",

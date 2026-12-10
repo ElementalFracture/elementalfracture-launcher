@@ -165,6 +165,10 @@ export const fr: Catalogue = {
     roleDev: "dev",
     roleStaff: "staff",
     roleTester: "testeur",
+    or: "ou",
+    discord: "Se connecter avec Discord",
+    discordWaiting: "Terminez la connexion avec Discord dans votre navigateur.",
+    cancel: "Annuler",
   },
 
   footer: {
@@ -523,6 +527,8 @@ export const fr: Catalogue = {
       "Vérifiez d'abord votre e-mail, le code se trouve dans votre boîte de réception.",
     passwordChangeRequired:
       "Tu t'es connecté avec un mot de passe temporaire. Connecte-toi sur elefrac.com pour choisir ton propre mot de passe, puis reconnecte-toi ici avec.",
+    discordSignInExpired:
+      "La connexion avec Discord a expiré. Veuillez réessayer.",
     tempPasswordExpired:
       "Ce mot de passe temporaire a expiré. Demande-en un nouveau au staff ou réinitialise ton mot de passe sur elefrac.com.",
     rateLimited: "Trop de tentatives. Veuillez patienter quelques minutes.",

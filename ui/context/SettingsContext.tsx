@@ -8,6 +8,7 @@ import {
 } from "react";
 import * as rust from "@/lib/rust";
 import type {
+  DiscordLoginStart,
   Settings,
   LoginResult,
   ProtonOption,
@@ -24,6 +25,10 @@ interface SettingsContextValue {
   saveSettings: (next: Settings) => Promise<void>;
   resetSettings: () => Promise<Settings>;
   loginEmail: (email: string, password: string) => Promise<LoginResult>;
+  /** Step one of the Discord sign-in: the nonce to poll and the URL to open. */
+  discordLoginStart: () => Promise<DiscordLoginStart>;
+  /** One poll; `null` while the browser step is unfinished. A result is stored. */
+  discordLoginPoll: (nonce: string) => Promise<LoginResult | null>;
   logout: () => Promise<void>;
   refreshAccount: () => Promise<void>;
   loadWrappers: () => Promise<WrapperOption[]>;
@@ -85,6 +90,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     return res;
   }, []);
 
+  const discordLoginStart = useCallback(() => rust.discordLoginStart(), []);
+
+  const discordLoginPoll = useCallback(async (nonce: string) => {
+    const res = await rust.discordLoginPoll(nonce);
+    if (res) {
+      setSettings(await rust.getSettings());
+    }
+    return res;
+  }, []);
+
   const logout = useCallback(async () => {
     await rust.logout();
     setSettings(await rust.getSettings());
@@ -130,6 +145,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     saveSettings,
     resetSettings,
     loginEmail,
+    discordLoginStart,
+    discordLoginPoll,
     logout,
     refreshAccount,
     loadWrappers,

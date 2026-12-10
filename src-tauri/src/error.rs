@@ -98,6 +98,8 @@ pub enum ErrorCode {
     EnterEmailAndPassword,
     SignInNotConfigured,
     SignInFailed,
+    /// The Discord sign-in's one-time code ran out before the browser step finished.
+    DiscordSignInExpired,
     WrongCredentials,
     EmailUnverified,
     RateLimited,

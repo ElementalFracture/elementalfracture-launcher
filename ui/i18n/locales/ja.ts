@@ -167,6 +167,10 @@ export const ja: Catalogue = {
     roleDev: "開発者",
     roleStaff: "スタッフ",
     roleTester: "テスター",
+    or: "または",
+    discord: "Discordでサインイン",
+    discordWaiting: "ブラウザでDiscordのサインインを完了してください。",
+    cancel: "キャンセル",
   },
 
   footer: {
@@ -526,6 +530,8 @@ export const ja: Catalogue = {
       "先にメールアドレスを確認してください。コードは受信トレイにあります。",
     passwordChangeRequired:
       "一時パスワードでサインインしました。elefrac.com にサインインして自分のパスワードを設定してから、ここでそのパスワードでサインインしてください。",
+    discordSignInExpired:
+      "Discordのサインインがタイムアウトしました。もう一度お試しください。",
     tempPasswordExpired:
       "この一時パスワードは期限切れです。スタッフに新しいものを依頼するか、elefrac.com でパスワードをリセットしてください。",
     rateLimited: "試行回数が多すぎます。数分お待ちください。",
