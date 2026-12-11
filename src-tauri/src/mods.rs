@@ -147,6 +147,20 @@ pub fn channel_installed(root: &Path, channel: &str) -> bool {
     set.channel == channel && !set.files.is_empty() && set.files.iter().all(|f| root.join(f).exists())
 }
 
+/// True when the package on disk is the one `sha256` names: the record is for
+/// this channel, was made from that exact package (compared case-insensitively,
+/// as the manifest and the record may differ in case), and every file it placed
+/// is still there. `channel_installed` alone cannot tell a current package from
+/// one several releases old, so this is what the online paths compare with the
+/// manifest's hash.
+pub fn installed_package_is(root: &Path, channel: &str, sha256: &str) -> bool {
+    let set = read_modset(root);
+    set.channel == channel
+        && set.sha256.eq_ignore_ascii_case(sha256)
+        && !set.files.is_empty()
+        && set.files.iter().all(|f| root.join(f).exists())
+}
+
 fn http() -> AppResult<reqwest::Client> {
     reqwest::Client::builder()
         // Timeout after 15s if no connexion established
@@ -252,7 +266,10 @@ pub async fn install_mods(app: tauri::AppHandle) -> AppResult<Vec<String>> {
 
 /// Put the mod set for `variant` in place. Called *before* the variant's pak
 /// swap, so a failed download leaves the build the player is on fully intact.
-/// A no-op (no network at all) when the channel is already installed.
+/// A no-op only when the installed package is the one the manifest names for
+/// this channel (the manifest is one small fetch). When the manifest cannot be
+/// fetched (offline), an already installed channel is accepted as it stands, so
+/// switching channels keeps working with the network down.
 pub async fn sync_channel(app: &tauri::AppHandle, variant: &str) -> AppResult<Vec<String>> {
     let s = settings::load(app);
     if s.game_path.is_empty() {
@@ -260,14 +277,25 @@ pub async fn sync_channel(app: &tauri::AppHandle, variant: &str) -> AppResult<Ve
     }
     let root = PathBuf::from(&s.game_path);
     let channel = channel_for_variant(variant);
-    if channel_installed(&root, channel) {
-        return Ok(Vec::new());
-    }
     let name = if channel == CHANNEL_PLAYTEST { "playtest" } else { "production" };
     let cdn = s.cdn_base.trim_end_matches('/').to_string();
+    let manifest = match crate::download::manifest::fetch_manifest(app, &http()?, &cdn).await {
+        Ok(m) => m,
+        // Offline: what is installed is the best answer there is, and only a
+        // channel that was never installed has to report the failure.
+        Err(e) => {
+            if channel_installed(&root, channel) {
+                return Ok(Vec::new());
+            }
+            return Err(e);
+        }
+    };
+    let hash = manifest.hash_for(zip_key(channel))?;
+    if installed_package_is(&root, channel, hash) {
+        return Ok(Vec::new());
+    }
     crate::download::progress::emit(app, "install-mods", format!("Fetching the {name} mods…"), 0.0, 0, 0);
-    let manifest = crate::download::manifest::fetch_manifest(app, &http()?, &cdn).await?;
-    let log = fetch_and_install(&cdn, root, manifest.hash_for(zip_key(channel))?, channel).await?;
+    let log = fetch_and_install(&cdn, root, hash, channel).await?;
     let installed = log.iter().filter(|l| l.starts_with("Installed")).count();
     crate::download::progress::emit(
         app,

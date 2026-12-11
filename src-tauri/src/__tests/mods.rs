@@ -182,6 +182,25 @@ fn an_installed_channel_is_recognised_only_while_its_files_are_present() {
     assert!(!channel_installed(root, CHANNEL_PLAYTEST));
 }
 
+/// The online paths compare the installed package with the manifest's hash, so
+/// the answer must follow the sha (in any case), the channel and the files.
+#[test]
+fn an_installed_package_is_matched_by_channel_sha_and_files() {
+    let tmp = game_root();
+    let root = tmp.path();
+    let bytes = mod_zip(&[("xinput1_3.dll", b"loader"), ("crouch_mod.dll", b"mod")]);
+    let sha = crate::download::manifest::sha256_hex(&bytes);
+    install_from_zip(root, &bytes, CHANNEL_PLAYTEST, &sha).unwrap();
+
+    assert!(installed_package_is(root, CHANNEL_PLAYTEST, &sha));
+    assert!(installed_package_is(root, CHANNEL_PLAYTEST, &sha.to_ascii_uppercase()));
+    assert!(!installed_package_is(root, CHANNEL_PLAYTEST, &"0".repeat(64)));
+    assert!(!installed_package_is(root, CHANNEL_EF, &sha));
+
+    fs::remove_file(root.join("Mods").join("dlls").join("crouch_mod.dll")).unwrap();
+    assert!(!installed_package_is(root, CHANNEL_PLAYTEST, &sha));
+}
+
 /// The record drives deletions and lives in the game folder, so it may only
 /// ever name the three places a package writes to.
 #[test]

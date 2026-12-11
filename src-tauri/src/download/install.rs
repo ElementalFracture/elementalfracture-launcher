@@ -307,13 +307,32 @@ pub async fn get_versions(app: tauri::AppHandle) -> VersionInfo {
     let local_game = (!s.game_path.is_empty() && pak_present)
         .then(|| game::read_local_version(root))
         .flatten();
-    let local_mod = (!s.game_path.is_empty())
+    let mut local_mod = (!s.game_path.is_empty())
         .then(|| game::read_local_mod_version(root))
         .flatten();
 
     let cdn = s.cdn_base.trim_end_matches('/').to_string();
     let (remote_game, remote_mod) = match http() {
-        Ok(client) => fetch_remote_versions_for_variant(&client, &cdn, &variant).await,
+        Ok(client) => {
+            let remote = fetch_remote_versions_for_variant(&client, &cdn, &variant).await;
+            // The mod track is not current when the package on disk is not the
+            // one the CDN serves, whatever mod_version.txt says, so report no
+            // local mod version and let the update badge light. When the
+            // manifest cannot be fetched (offline) local_mod is left alone.
+            if !s.game_path.is_empty() {
+                if let Ok(manifest) = fetch_manifest(&app, &client, &cdn).await {
+                    let channel = crate::mods::channel_for_variant(&variant);
+                    let current = manifest
+                        .hash_for(crate::mods::zip_key(channel))
+                        .map(|h| crate::mods::installed_package_is(root, channel, h))
+                        .unwrap_or(true);
+                    if !current {
+                        local_mod = None;
+                    }
+                }
+            }
+            remote
+        }
         Err(_) => (None, None),
     };
 
